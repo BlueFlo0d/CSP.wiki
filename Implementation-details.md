@@ -39,7 +39,7 @@ Therefore, I come up with the idea to first implement a LISP interpreter that do
 )
 ```
 
-This is a common LISP self-interpreter, written in a sort of weird form that interpreter A (in fact, it is original CPP + some macro definitions).
+This is a common LISP self-interpreter, written in a sort of weird form that interpreter A (in fact, it is original CPP + some macro definitions) accepts.
 
 The usage of interpreter A is quite clear in the example above:
 
