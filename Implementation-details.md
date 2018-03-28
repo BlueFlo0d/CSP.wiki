@@ -1,3 +1,6 @@
+
+**p.s. I think the current code is not organized in good order, any volunteer to reorder it? (CPP is declarative and order doesn't matter.. but it matters for human)**
+
 # Overall idea
 It is known that the ability of CPP is sort of weak, however, it does support FP to some extend, e.g. you can pass a macro name to another macro.
 
@@ -121,4 +124,118 @@ _ZIP_ : it enables manipulating the first 2 node of a `(a)(b)(c)...` list. _[ori
 #define _be(y) y)
 #define ZIP(x)   _n() (x,_be //This _n() delays the expansion of do_sth macro, after _be is expanded. otherwise it will an unmatched bracket error. 
 do_sth ZIP(a)(b) =>do_sth _n()(a,_be(b) => do_sth (a,b)
+```
+
+# List operation example: _CAR_
+
+The unsafe version of CAR is simple:_[Original]_
+
+```
+#define CAR(x) (_CAR x ))
+#define _CAR(x) x _n(
+CAR ( (a) (b) (c) ) //=>(_CAR (a) (b) (c) )) => (a _n( (b) (c) )) => (a)
+```
+
+Work fine, right? however if we provide illegal input:
+
+```
+CAR () //=> (_CAR ))
+CAR (a) //=> (_CAR a))
+```
+
+The result has unmatched brackets, this will make it fail completely in COND expressions (recall that even false branches will be first evaluated then removed in Interpreter A COND).
+
+A safe implementation looks like:
+
+```
+//Line 139 csp.h
+#define SAFE_CAR_N(x) (())_n
+#define SAFE_CAR_EAT_CAR )SAFE_CAR_N((
+#define COND_EATY_SCEND (a)
+#define COND_EAT_SCEND (a)
+#define _SAFE_CAR(a)  _e(_n _n()(CAT(SAFE_CAR_EAT,_E(_e CAR(CAT(COND_EAT_FIRST a,_SCEND)))))(CAR(a)))
+#define SAFE_CAR(a) _E(_e _SAFE_CAR(a))
+```
+
+Let's see how it keep bracket balance when given illegal input:
+
+```
+// Let's see this part first
+#define _SAFE_CAR(a)  _e(_n _n()(CAT(SAFE_CAR_EAT,_E(_e CAR(CAT(COND_EAT_FIRST a,_SCEND)))))(CAR(a)))
+//                                                        ^ fail. expand to (_CAR ))
+//                                                 ^ Kill a bracket. => _CAR )
+//                                 ^ Make it SAFE_CAR_EAT_CAR =======\
+//                                v another fail.                    |
+// => _e(_n _n() () SAFE_CAR_N(() (_CAR )) )                      <==/
+// => _e( () )
+// => () Victorious! This output is very reasonable too. ( a nil list)
+```
+
+The `COND_EAT_FIRST` serves to make sth like `SAFE_CAR(a)(b)(c)` output `()` too. The prove is **left as an exercise.**
+
+`SAFE_CDR` etc. stuff features similar idea.
+
+# Primitive example: _ATOM_
+
+Here's the code: _[Original]_
+
+```
+#define _DESTROY_E(...) __VA_ARGS__
+#define _DESTROY_N(...)
+#define _DESTROY_BOTTOM _DESTROY_E(_DESTROY_N,_DESTROY_N)
+#define _ODESTROY(car,k,...) k(_n((car)) ODESTROYY)
+#define _ODESTROYY(car,k,...) k(_n((car)) ODESTROY)
+#define ODESTROY(...) _ODESTROY( __VA_ARGS__,_DESTROY_E)
+#define ODESTROYY(...) _ODESTROYY( __VA_ARGS__,_DESTROY_E)
+
+#define _bsem )
+#define _T(x) T
+#define __ATOM(x) ODESTROY x (_DESTROY_BOTTOM)
+#define RODESTROY T _n()(
+#define KATOMT(...) (T)
+#define KATOMR () _n _n()(
+#define ATOM(x) _e(CAT(KATOM,_e(CAT(R,__ATOM(x)) _bsem)))
+```
+
+The `ODESTROYxxx` stuff serves to eat a whole list `(a)(b)...`. It follows the zero point and 2-macro iteration idea.
+Let's see the detail of how `ATOM` works.
+
+```
+__ATOM(a) //=> ODESTROY a (_DESTROY_E(_DESTROY_N,_DESTROY_N)) 
+__ATOM((a)) //=> ODESTROY (a) (_DESTROY_E(_DESTROY_N,_DESTROY_N)) =>  (nothing)
+//                              ^ Remember? This is the zero point.
+ATOM(a) //=>_e(CAT(KATOM,RODESTORY )))=>_e(CAT(KATOM,T _n( )))=>_e(KATOMT ) => (T)
+ATOM((a)) //=>_e(CAT(KATOM,R ))) => _e(() _n ()) => ()
+```
+
+It is also safe. You can prove yourself that it works in other condition. If you find a bug, please open an issue. If you prove it right/wrong mathematically, please tell me before you become an immortal.
+
+# A little more complex case: _AND_
+
+**NOTE** Currently this feature is not included in Interpreter B Eval Recursion yet. Any volunteer? Thanks.
+
+_[Original]_
+
+```
+#define _AND(a) INTERNAL_EVAL((COND((NOT(a)(COND_EAT))((T)(_AND_Y)))))
+#define _AND_Y(a) INTERNAL_EVAL((COND((NOT(a)(COND_EAT))((T)(_AND)))))
+
+#define andtransCOND_EAT ()
+#define andtransCOND_EATY ()
+#define andtrans_AND_Y (T)
+#define andtrans_AND (T)
+
+#define $and(a) CAT(andtrans,_AND a)
+```
+
+This implementation uses COND. I'm not sure if it is safe. However we think we know the meaning of COND so analysing it become much easier.
+
+```
+$and((T)()(T)) // => CAT(andtrans, _AND(T)()(T))
+// if _AND accept a T ( NOT(a) is false ) it return _AND_Y and continue the 2-macro iteration.
+//=>CAT(andtrans, _AND()(T) )
+// This time it returns COND_EAT, and begin a COND_EAT-COND_EATY 2-macro iteration destroying the list after it.
+// Finally leaves a COND_EAT or COND_EATY (This time I didn't use zero point trick)
+//=>CAT(andtrans,COND_EATY) => ()
+// if all the atoms are (T) then a _AND or _AND_Y is left and finally expands to (T)
 ```
