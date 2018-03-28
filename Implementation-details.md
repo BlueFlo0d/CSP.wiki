@@ -2,7 +2,7 @@
 **p.s. I think the current code is not organized in good order, any volunteer to reorder it? (CPP is declarative and order doesn't matter.. but it matters for human)**
 
 # Overall idea
-It is known that the ability of CPP is sort of weak, however, it does support FP to some extend, e.g. you can pass a macro name to another macro.
+It is known that the ability of CPP is sort of weak, however, it does support FP to some extent, e.g. you can pass a macro name to another macro.
 
 ```
 #define E(...) __VA_ARGS__ //Identity macro
