@@ -171,7 +171,7 @@ Let's see how it keep bracket balance when given illegal input:
 // => () Victorious! This output is very reasonable too. ( a nil list)
 ```
 
-The `COND_EAT_FIRST` serves to make sth like `SAFE_CAR(a)(b)(c)` output `()` too. The prove is **left as an exercise.**
+The `COND_EAT_FIRST` serves to make complex legal input reduce to (a), too, to be handled by the following logic.
 
 `SAFE_CDR` etc. stuff features similar idea.
 
